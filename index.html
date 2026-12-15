@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Banii sau Viața">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Banii sau Viața</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+/* =====================================================================
+   TEMA: culorile se modifică aici (lumină / întuneric)
+   ===================================================================== */
+:root{
+  color-scheme: light;
+  --bg:#f2f2f7; --card:#ffffff; --card2:#f7f7f9;
+  --text:#191919; --text2:#666666; --sep:#e7e7e7; --axis:#c2c2c2;
+  --accent:#257de0; --accent-soft:rgba(37,125,224,.12);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d; --good-text:#006c10;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.05);
+  --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#0b0b0b; --card:#191919; --card2:#222224;
+    --text:#efefef; --text2:#9c9c9c; --sep:#303030; --axis:#474747;
+    --accent:#338ced; --accent-soft:rgba(51,140,237,.18);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    --good-text:#53c556;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"SF Pro Text","Segoe UI",sans-serif;font-size:15px;line-height:1.35}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom));overscroll-behavior-y:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px;color:var(--text)}
+.hidden{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+
+/* Header */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 8px}
+.h-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.h-title{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0}
+.h-actions{display:flex;align-items:center;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);
+  background:var(--card);padding:5px 10px;border-radius:99px;box-shadow:var(--shadow)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--text2)}
+.dot.ok{background:var(--good)} .dot.busy{background:var(--warn)} .dot.err{background:var(--crit)}
+.icon-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:var(--shadow)}
+.icon-btn svg{width:18px;height:18px}
+.month-sw{display:flex;align-items:center;justify-content:space-between;margin-top:10px;
+  background:var(--card);border-radius:12px;padding:4px;box-shadow:var(--shadow)}
+.month-sw button{width:40px;height:32px;border-radius:9px;font-size:20px;color:var(--accent)}
+.month-sw button:active{background:var(--accent-soft)}
+.month-sw span{font-weight:600;text-transform:capitalize}
+
+main{padding:8px 16px 24px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin:12px 0;box-shadow:var(--shadow)}
+.card h3{margin:0;font-size:16px;font-weight:650}
+.sub{margin:2px 0 0;color:var(--text2);font-size:13px}
+.card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.sec-title{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin:22px 4px 6px}
+
+/* Hero & tiles */
+.hero{padding:20px}
+.hero .label{color:var(--text2);font-size:13px}
+.hero .big{font-size:38px;font-weight:700;letter-spacing:-.02em;margin:2px 0}
+.hero .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:4px 9px;border-radius:99px;background:var(--card2);color:var(--text2)}
+.chip b{color:var(--text);font-weight:600}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.tile{background:var(--card);border-radius:14px;padding:13px 14px;box-shadow:var(--shadow)}
+.tile .t{font-size:12.5px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.tile .v{font-size:21px;font-weight:700;margin-top:4px;letter-spacing:-.01em}
+.tile .s{font-size:12px;color:var(--text2);margin-top:2px}
+.sw{width:9px;height:9px;border-radius:3px;display:inline-block}
+
+/* Charts */
+.chart-wrap{position:relative;height:220px}
+.chart-wrap.tall{height:auto}
+.seg-btn{font-size:12.5px;color:var(--accent);background:var(--accent-soft);padding:5px 10px;border-radius:99px;white-space:nowrap}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--sep);white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--text2);font-weight:600;font-size:12px}
+
+/* Lists */
+.list{background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);margin:8px 0}
+.row{display:flex;align-items:center;gap:12px;padding:11px 14px;width:100%;text-align:left;position:relative}
+.row + .row::before{content:"";position:absolute;top:0;left:60px;right:0;height:1px;background:var(--sep)}
+.row:active{background:var(--card2)}
+.ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:var(--card2);flex:none}
+.row .mid{flex:1;min-width:0}
+.row .name{font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .note{font-size:12.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .right{text-align:right;flex:none}
+.row .amt{font-weight:600;font-variant-numeric:tabular-nums}
+.row .amt.inc{color:var(--good-text)}
+.row .small{font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
+.day-h{font-size:12.5px;color:var(--text2);margin:16px 4px 4px;display:flex;justify-content:space-between;text-transform:capitalize}
+.empty{text-align:center;color:var(--text2);padding:34px 16px}
+.empty .e-ico{font-size:34px;margin-bottom:6px}
+
+/* Budget rows */
+.bud{padding:12px 14px;border-top:1px solid var(--sep)}
+.bud:first-child{border-top:0}
+.bud-top{display:flex;align-items:center;gap:10px}
+.bud-top .mid{flex:1;min-width:0}
+.bar{height:6px;border-radius:99px;background:var(--card2);margin-top:8px;overflow:hidden}
+.bar > i{display:block;height:100%;border-radius:99px;background:var(--good)}
+.bar > i.warn{background:var(--warn)} .bar > i.crit{background:var(--crit)}
+.q-row{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.q{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--card2);color:var(--text2);display:inline-flex;gap:4px;align-items:center}
+.q.pos{background:rgba(10,172,35,.14);color:var(--good-text)}
+.q.neg{background:rgba(220,60,61,.13);color:var(--crit)}
+.q.neu{background:var(--accent-soft);color:var(--accent)}
+
+/* Steps */
+.step{display:flex;gap:12px;align-items:flex-start}
+.step-n{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--accent-soft);color:var(--accent)}
+.step-n.done{background:var(--good);color:#fff}
+.step .mid{flex:1}
+.step p{margin:4px 0 0;color:var(--text2);font-size:13.5px}
+.step-body{margin-top:12px;padding-top:12px;border-top:1px solid var(--sep)}
+.kv{display:flex;justify-content:space-between;padding:5px 0;font-size:14px}
+.kv span:first-child{color:var(--text2)}
+.kv b{font-variant-numeric:tabular-nums}
+
+/* Forms */
+.field{margin:12px 0}
+.field label{display:block;font-size:12.5px;color:var(--text2);margin:0 2px 5px}
+.inp{width:100%;padding:11px 12px;border-radius:11px;border:1px solid var(--sep);background:var(--card2);outline:none}
+.inp:focus{border-color:var(--accent)}
+.inp.big{font-size:28px;font-weight:700;text-align:center;padding:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;background:var(--card2);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;padding:8px 6px;border-radius:9px;font-weight:550;color:var(--text2);font-size:14px}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.btn{width:100%;padding:13px;border-radius:12px;font-weight:600;background:var(--accent);color:#fff;margin-top:8px}
+.btn.sec{background:var(--card2);color:var(--accent)}
+.btn.danger{background:transparent;color:var(--crit)}
+.btn:active{opacity:.8}
+.check{display:flex;align-items:center;gap:10px;padding:6px 2px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.hint{font-size:12.5px;color:var(--text2);margin:6px 2px}
+.link{color:var(--accent);font-weight:550}
+
+/* Tab bar */
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:saturate(180%) blur(18px);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);border-top:1px solid var(--sep)}
+nav.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--text2);padding:4px 0}
+nav.tabbar button svg{width:25px;height:25px}
+nav.tabbar button.on{color:var(--accent)}
+.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:31;width:56px;height:56px;border-radius:50%;
+  background:var(--accent);color:#fff;font-size:30px;line-height:1;display:grid;place-items:center;box-shadow:0 6px 20px rgba(37,125,224,.4)}
+
+/* Sheet */
+#backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+#backdrop.open{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--card);border-radius:20px 20px 0 0;
+  max-height:92vh;max-height:92dvh;overflow-y:auto;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);
+  padding:8px 18px calc(24px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+#sheet.open{transform:none}
+.grab{width:38px;height:5px;border-radius:99px;background:var(--sep);margin:2px auto 8px}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-8px;background:var(--card);padding:6px 0;z-index:2}
+.sheet-h h2{margin:0;font-size:19px}
+.sheet-h button{color:var(--accent);font-weight:600;padding:6px}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-150%);z-index:60;background:var(--text);color:var(--bg);
+  padding:10px 16px;border-radius:12px;font-size:14px;font-weight:550;transition:transform .3s;max-width:90vw}
+#toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main id="main"></main>
+<button class="fab" id="fab" data-act="addTx" aria-label="Adaugă tranzacție">+</button>
+<nav class="tabbar" id="tabbar"></nav>
+<div id="backdrop" data-act="closeSheet"></div>
+<div id="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <div class="sheet-h"><h2 id="sheet-title"></h2><button data-act="closeSheet">Închide</button></div>
+  <div id="sheet-body"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+   CONFIG — aici modifici ușor aplicația
+   - categoriile implicite (se creează o singură dată, apoi le editezi din aplicație)
+   - cursul și rata de retragere implicite
+   ===================================================================== */
+const CONFIG = {
+  fxDefault: 5.35,        // curs EUR→RON implicit (BCE, 15.12.2026: 5,3463); se actualizează din Setări
+  swrDefault: 4,          // % anual: randament/retragere sigură folosit pentru punctul de crossover
+  emergencyMonths: 6,     // luni de cheltuieli pentru fondul de urgență (Pasul 9)
+  // [id, nume, icon, tip ('inc' venit / 'exp' cheltuială), buget lunar în lei]
+  categories: [
+    ['inc_salary','Salariu','💼','inc',0],
+    ['inc_bonus','Bonus / prime','🎯','inc',0],
+    ['inc_invest','Venit din investiții','📈','inc',0],
+    ['inc_other','Alte venituri','➕','inc',0],
+    ['exp_home','Locuință & utilități','🏠','exp',0],
+    ['exp_food','Mâncare (supermarket)','🛒','exp',0],
+    ['exp_rest','Restaurante & cafea','🍽️','exp',0],
+    ['exp_kids','Copii','🧸','exp',0],
+    ['exp_car','Mașini & combustibil','🚗','exp',0],
+    ['exp_job','Costuri job (drum DE, cazare)','🧳','exp',0],
+    ['exp_health','Sănătate','🩺','exp',0],
+    ['exp_clothes','Haine','👕','exp',0],
+    ['exp_moto','Moto & hobby','🏍️','exp',0],
+    ['exp_house','Casă & grădină','🌳','exp',0],
+    ['exp_subs','Abonamente & telefon','📱','exp',0],
+    ['exp_travel','Vacanțe & rulotă','🚐','exp',0],
+    ['exp_gifts','Cadouri','🎁','exp',0],
+    ['exp_tax','Taxe & asigurări','🧾','exp',0],
+    ['exp_edu','Educație','📚','exp',0],
+    ['exp_other','Altele','📦','exp',0],
+  ],
+  accountKinds: { cash:'Numerar', bank:'Cont bancar', invest:'Investiții (XTB etc.)', property:'Proprietate', vehicle:'Vehicul', other:'Altele', loan:'Credit / datorie' },
+};
+
+/* ===================================================================== Utilitare */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const OLD = '2000-01-01T00:00:00.000Z';   // marcaj pentru date generate automat: orice editare reală câștigă
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2));
+const num = v => { const n = parseFloat(String(v ?? '').replace(/\s/g,'').replace(',','.')); return isFinite(n) ? n : 0; };
+const ym = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const today = () => { const d=new Date(); return ym(d)+'-'+String(d.getDate()).padStart(2,'0'); };
+const addMonths = (m,n) => { const [y,mm]=m.split('-').map(Number); return ym(new Date(y, mm-1+n, 1)); };
+const monthsBack = (end,n) => Array.from({length:n}, (_,i) => addMonths(end, i-n+1));
+const monthLabel = (m, opt={month:'long',year:'numeric'}) => { const [y,mm]=m.split('-').map(Number); return new Date(y,mm-1,1).toLocaleDateString('ro-RO',opt); };
+const shortM = m => monthLabel(m,{month:'short'}).replace('.','') + (m.endsWith('-01') ? ' '+m.slice(2,4) : '');
+const NF0 = new Intl.NumberFormat('ro-RO',{maximumFractionDigits:0});
+const NF1 = new Intl.NumberFormat('ro-RO',{maximumFractionDigits:1});
+const NF2 = new Intl.NumberFormat('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt = v => NF0.format(Math.round(v||0)) + ' lei';
+const fmtK = v => Math.abs(v)>=10000 ? NF1.format(v/1000)+'k' : NF0.format(v);
+const fmtCur = (v,cur) => cur==='EUR' ? NF2.format(v)+' €' : NF2.format(v)+' lei';
+const pct = v => isFinite(v) ? NF0.format(v*100)+'%' : '–';
+const hrs = h => h==null ? '' : (h<10 ? NF1.format(h) : NF0.format(h)) + ' h';
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* ===================================================================== Stocare locală (offline-first) */
+const Store = {
+  recs:{}, pending:new Set(),
+  load(){
+    try{ this.recs = JSON.parse(localStorage.getItem('bsv_recs')||'{}');
+         this.pending = new Set(JSON.parse(localStorage.getItem('bsv_pending')||'[]')); }
+    catch(e){ this.recs={}; this.pending=new Set(); }
+  },
+  save(){ localStorage.setItem('bsv_recs', JSON.stringify(this.recs)); localStorage.setItem('bsv_pending', JSON.stringify([...this.pending])); },
+  get(id){ const r=this.recs[id]; return r && !r.deleted ? r.data : null; },
+  has(id){ return !!this.recs[id]; },
+  all(kind){ return Object.values(this.recs).filter(r=>r.kind===kind && !r.deleted).map(r=>({...r.data, id:r.id})); },
+  put(kind, id, data, ts){
+    const d = {...data}; delete d.id;
+    this.recs[id] = {id, kind, data:d, updated_at: ts || new Date().toISOString(), deleted:false};
+    this.pending.add(id); this.save(); Sync.soon();
+  },
+  del(id){ const r=this.recs[id]; if(!r) return; r.deleted=true; r.updated_at=new Date().toISOString(); this.pending.add(id); this.save(); Sync.soon(); },
+};
+
+/* ===================================================================== Sincronizare Supabase */
+const Sync = {
+  sb:null, user:null, timer:null, busy:false, status:'local', msg:'',
+  cfg(){ try{ return JSON.parse(localStorage.getItem('bsv_cloud')||'null'); }catch(e){ return null; } },
+  setStatus(s, msg=''){ this.status=s; this.msg=msg; const p=$('#syncpill'); if(p) p.outerHTML = syncPill(); },
+  async init(){
+    this.sb=null; this.user=null;
+    const c=this.cfg();
+    if(!c){ this.setStatus('local'); return; }
+    if(!window.supabase){ this.setStatus('offline','Biblioteca Supabase nu s-a încărcat'); return; }
+    try{
+      this.sb = window.supabase.createClient(c.url, c.key, {auth:{persistSession:true, autoRefreshToken:true, storageKey:'bsv_auth'}});
+      const { data } = await this.sb.auth.getSession();
+      this.user = data.session?.user || null;
+      this.sb.auth.onAuthStateChange((_e, s) => { this.user = s?.user || null; });
+      if(this.user) await this.run(); else this.setStatus('login');
+    }catch(e){ this.setStatus('error', e.message); }
+  },
+  soon(){ clearTimeout(this.timer); this.timer=setTimeout(()=>this.run(), 1200); },
+  async run(full=false){
+    if(!this.sb || !this.user) return;
+    if(this.busy){ this.soon(); return; }
+    if(!navigator.onLine){ this.setStatus('offline'); return; }
+    this.busy=true; this.setStatus('busy');
+    try{
+      if(full) localStorage.removeItem('bsv_since');
+      // 1) trimite modificările locale
+      const ids=[...Store.pending];
+      for(let i=0;i<ids.length;i+=500){
+        const chunk=ids.slice(i,i+500);
+        const rows=chunk.map(id=>Store.recs[id]).filter(Boolean).map(r=>({user_id:this.user.id, id:r.id, kind:r.kind, data:r.data, updated_at:r.updated_at, deleted:!!r.deleted}));
+        const snap=Object.fromEntries(rows.map(r=>[r.id,r.updated_at]));
+        const { error } = await this.sb.from('records').upsert(rows, {onConflict:'user_id,id'});
+        if(error) throw error;
+        chunk.forEach(id=>{ if(!Store.recs[id] || Store.recs[id].updated_at===snap[id]) Store.pending.delete(id); });
+      }
+      // 2) aduce modificările de pe server
+      let since = localStorage.getItem('bsv_since') || '1970-01-01T00:00:00Z', changed=false;
+      for(;;){
+        const { data, error } = await this.sb.from('records').select('id,kind,data,updated_at,deleted,synced_at')
+          .gt('synced_at', since).order('synced_at').limit(1000);
+        if(error) throw error;
+        for(const r of data){
+          const l=Store.recs[r.id], rt=Date.parse(r.updated_at), lt=l?Date.parse(l.updated_at):-1;
+          if(rt>=lt){ Store.recs[r.id]={id:r.id, kind:r.kind, data:r.data, updated_at:new Date(rt).toISOString(), deleted:r.deleted}; Store.pending.delete(r.id); changed=true; }
+          since=r.synced_at;
+        }
+        if(data.length<1000) break;
+      }
+      localStorage.setItem('bsv_since', since);
+      Store.save();
+      this.setStatus('ok');
+      if(changed){ ensureSeed(); genRecurring(); render(); }
+    }catch(e){ console.error(e); this.setStatus('error', e.message||String(e)); }
+    finally{ this.busy=false; }
+  },
+  async signIn(email, pw, signup){
+    const fn = signup ? this.sb.auth.signUp({email, password:pw}) : this.sb.auth.signInWithPassword({email, password:pw});
+    const { data, error } = await fn;
+    if(error) throw error;
+    if(!data.session) throw new Error('Cont creat. Confirmă emailul (sau dezactivează confirmarea în Supabase), apoi autentifică-te.');
+    this.user=data.user;
+    Object.keys(Store.recs).forEach(id=>Store.pending.add(id)); // urcă tot ce există local
+    localStorage.removeItem('bsv_since'); Store.save();
+    await this.run();
+  },
+  async signOut(){ if(this.sb) await this.sb.auth.signOut(); this.user=null; localStorage.removeItem('bsv_since'); this.setStatus('login'); },
+};
+function syncPill(){
+  const s=Sync.status;
+  const map={local:['','Local'], login:['err','Neautentificat'], busy:['busy','Sincronizare…'], ok:['ok','Sincronizat'], offline:['','Offline'], error:['err','Eroare sync']};
+  const [cls,txt]=map[s]||['',s];
+  return `<button class="pill" id="syncpill" data-act="settings" title="${esc(Sync.msg)}"><span class="dot ${cls}"></span>${txt}</button>`;
+}
+
+/* ===================================================================== Model de date și calcule */
+const DEFAULT_SETTINGS = { fx:CONFIG.fxDefault, swr:CONFIG.swrDefault,
+  wage:{net:0, netCur:'EUR', hours:40, extra:8, costs:0, costsCur:'RON'},
+  lifetime:{amount:0, cur:'RON'}, steps:{} };
+function settings(){ const s=Store.get('settings')||{}; return {...DEFAULT_SETTINGS, ...s, wage:{...DEFAULT_SETTINGS.wage, ...(s.wage||{})}, lifetime:{...DEFAULT_SETTINGS.lifetime, ...(s.lifetime||{})}, steps:{...(s.steps||{})}}; }
+function saveSettings(patch){ Store.put('set','settings',{...settings(), ...patch}); }
+const fx = () => settings().fx || CONFIG.fxDefault;
+const toRON = (a, cur, rate) => cur==='EUR' ? a*(rate||fx()) : a;
+const txRON = t => toRON(t.amount, t.cur, t.rate);
+
+function ensureSeed(){
+  CONFIG.categories.forEach(([id,name,icon,type,budget],i)=>{
+    if(!Store.has('cat_'+id)) Store.put('cat','cat_'+id,{name,icon,type,budget,order:i},OLD);
+  });
+}
+const cats = (type) => Store.all('cat').filter(c=>!c.archived && (!type || c.type===type)).sort((a,b)=>(a.order??99)-(b.order??99));
+const catOf = id => Store.get(id) || {name:'Fără categorie', icon:'❔', type:'exp'};
+const txsOf = m => Store.all('tx').filter(t=>t.date && t.date.startsWith(m));
+function totals(m){ let inc=0, exp=0; txsOf(m).forEach(t=>{ const v=txRON(t); if(t.type==='inc') inc+=v; else exp+=v; }); return {inc, exp}; }
+function byCat(m){ const o={}; txsOf(m).forEach(t=>{ o[t.cat]=(o[t.cat]||0)+txRON(t); }); return o; }
+function realWage(){ // Pasul 2: salariul real pe oră, în lei
+  const w=settings().wage;
+  const net=toRON(num(w.net), w.netCur), costs=toRON(num(w.costs), w.costsCur);
+  const h=(num(w.hours)+num(w.extra))*52/12;
+  if(net<=0 || h<=0) return null;
+  return {real:(net-costs)/h, nominal:net/(num(w.hours)*52/12), net, costs, h};
+}
+const lifeH = ron => { const w=realWage(); return w && w.real>0 ? ron/w.real : null; };
+function balAt(acc, m){ const keys=Object.keys(acc.bal||{}).filter(k=>k<=m).sort(); if(!keys.length) return null; return num(acc.bal[keys[keys.length-1]]); }
+function wealth(m){
+  let assets=0, liab=0, invest=0, liquid=0, known=0;
+  Store.all('acc').forEach(a=>{ const b=balAt(a,m); if(b==null) return; known++; const v=toRON(b,a.cur);
+    if(a.side==='liab') liab+=v; else { assets+=v; if(a.kind==='invest') invest+=v; if(a.kind==='cash'||a.kind==='bank') liquid+=v; } });
+  return {assets, liab, net:assets-liab, invest, liquid, known};
+}
+function avgOver(m, n, fn){ const vals=monthsBack(m,n).map(fn).filter(v=>v!=null); return vals.length? vals.reduce((a,b)=>a+b,0)/vals.length : 0; }
+function hasData(m){ return txsOf(m).length>0; }
+const avgExp = m => avgOver(m,12, x=> hasData(x) ? totals(x).exp : null);
+const avgSav = m => avgOver(m,12, x=> hasData(x) ? (t=>t.inc-t.exp)(totals(x)) : null);
+const invIncome = m => wealth(m).invest * settings().swr/100/12;
+
+function genRecurring(){ // tranzacțiile recurente sunt generate cu ID determinist: fără dubluri între dispozitive
+  const cur=ym(new Date());
+  Store.all('rec').forEach(r=>{
+    if(!r.active || !r.start) return;
+    let m=r.start, guard=0;
+    while(m<=cur && guard++<240){
+      if(r.end && m>r.end) break;
+      const id=`tx_r_${r.id}_${m}`;
+      if(!Store.has(id)){
+        const [y,mm]=m.split('-').map(Number), dim=new Date(y,mm,0).getDate();
+        Store.put('tx', id, {type:r.type, amount:r.amount, cur:r.cur, rate:r.cur==='EUR'?fx():null, cat:r.cat,
+          date:`${m}-${String(Math.min(r.day||1,dim)).padStart(2,'0')}`, note:r.note||'', rec:r.id}, OLD);
+      }
+      m=addMonths(m,1);
+    }
+  });
+}
+
+/* ===================================================================== Stare UI */
+const S = { tab:'home', month: ym(new Date()), txFilter:'all', openStep:null, openCat:null };
+const TABS = [
+  ['home','Acasă','<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'],
+  ['tx','Tranzacții','<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'],
+  ['budget','Bugete','<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>'],
+  ['wealth','Avere','<path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2 10l10-7 10 7z"/>'],
+  ['steps','Cei 9 pași','<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'],
+];
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+let charts=[], chartQueue=[];
+
+function render(){
+  const tabMeta=TABS.find(t=>t[0]===S.tab);
+  $('#hdr').innerHTML = `
+    <div class="h-row"><h1 class="h-title">${tabMeta[1]}</h1>
+      <div class="h-actions">${syncPill()}<button class="icon-btn" data-act="settings" aria-label="Setări">${svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')}</button></div></div>
+    ${S.tab!=='steps' ? `<div class="month-sw"><button data-act="month" data-d="-1" aria-label="Luna anterioară">‹</button><span>${monthLabel(S.month)}</span><button data-act="month" data-d="1" aria-label="Luna următoare">›</button></div>`:''}`;
+  $('#tabbar').innerHTML = TABS.map(([id,label,p])=>`<button class="${S.tab===id?'on':''}" data-act="tab" data-id="${id}">${svg(p)}<span>${label}</span></button>`).join('');
+  $('#fab').classList.toggle('hidden', !(S.tab==='home'||S.tab==='tx'));
+  charts.forEach(c=>c.destroy()); charts=[]; chartQueue=[];
+  $('#main').innerHTML = ({home:viewHome, tx:viewTx, budget:viewBudget, wealth:viewWealth, steps:viewSteps})[S.tab]();
+  chartQueue.forEach(f=>f()); chartQueue=[];
+}
+
+/* ===================================================================== Grafice */
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const endLabels = { id:'endLabels', afterDatasetsDraw(chart, _a, o){
+  if(!o || !o.enabled) return;
+  const ctx=chart.ctx, items=[];
+  chart.data.datasets.forEach((ds,i)=>{ const meta=chart.getDatasetMeta(i); if(meta.hidden) return; const p=meta.data[meta.data.length-1]; if(p) items.push({x:p.x, y:p.y, t:ds.label, c:ds.borderColor}); });
+  items.sort((a,b)=>a.y-b.y);
+  for(let i=1;i<items.length;i++) if(items[i].y-items[i-1].y<14) items[i].y=items[i-1].y+14;
+  ctx.save(); ctx.font='600 11px system-ui,-apple-system,sans-serif'; ctx.textBaseline='middle';
+  items.forEach(it=>{ ctx.fillStyle=it.c; ctx.beginPath(); ctx.arc(it.x+9,it.y,3.5,0,7); ctx.fill(); ctx.fillStyle=o.color; ctx.fillText(it.t, it.x+16, it.y); });
+  ctx.restore();
+}};
+function chartCard(id, title, sub, cls=''){
+  return `<section class="card"><div class="card-h"><div><h3>${title}</h3>${sub?`<p class="sub">${sub}</p>`:''}</div>
+    <button class="seg-btn" data-act="toggleTable" data-id="${id}">Tabel</button></div>
+    <div class="chart-wrap ${cls}" id="w_${id}"><canvas id="c_${id}"></canvas></div><div class="tbl hidden" id="t_${id}"></div></section>`;
+}
+function queueChart(id, cfg, valFmt=fmt){
+  chartQueue.push(()=>{
+    const el=$('#c_'+id); if(!el) return;
+    // tabel (vizualizare accesibilă a acelorași date)
+    const ds=cfg.data.datasets;
+    $('#t_'+id).innerHTML = `<table><thead><tr><th></th>${ds.map(d=>`<th>${esc(d.label)}</th>`).join('')}</tr></thead><tbody>${
+      cfg.data.labels.map((l,i)=>`<tr><td>${esc(Array.isArray(l)?l.join(' '):l)}</td>${ds.map(d=>`<td>${d.data[i]==null?'–':valFmt(d.data[i])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    if(!window.Chart){ $('#w_'+id).innerHTML='<p class="hint">Graficele se încarcă când există conexiune la internet.</p>'; return; }
+    charts.push(new Chart(el, cfg));
+  });
+}
+function baseOpts(valFmt=fmt, extra={}){
+  const text2=cssVar('--text2'), grid=cssVar('--sep');
+  return { responsive:true, maintainAspectRatio:false, animation:{duration:350},
+    interaction:{mode:'index', intersect:false},
+    plugins:{ legend:{display:false},
+      tooltip:{ backgroundColor:cssVar('--card'), titleColor:cssVar('--text'), bodyColor:cssVar('--text'), borderColor:grid, borderWidth:1,
+        padding:10, cornerRadius:10, boxPadding:4, usePointStyle:true,
+        callbacks:{ label:c=>` ${c.dataset.label}: ${c.raw==null?'–':valFmt(c.raw)}` } },
+      endLabels:{enabled:false, color:cssVar('--text')} },
+    scales:{
+      x:{ grid:{display:false}, border:{color:cssVar('--axis')}, ticks:{color:text2, font:{size:11}, maxRotation:0, autoSkipPadding:8} },
+      y:{ grid:{color:grid}, border:{display:false}, ticks:{color:text2, font:{size:11}, maxTicksLimit:5, callback:v=>fmtK(v)} } },
+    ...extra };
+}
+const lineDs = (label, data, color, fill=false) => ({label, data, borderColor:color, backgroundColor: fill ? color+'22' : color,
+  borderWidth:2, pointRadius:0, pointHoverRadius:5, pointHoverBorderWidth:2, pointHoverBorderColor:cssVar('--card'), pointHoverBackgroundColor:color, tension:.3, fill});
+
+/* ===================================================================== Ecran: Acasă */
+function viewHome(){
+  const m=S.month, {inc,exp}=totals(m), saved=inc-exp, rate=inc?saved/inc:null;
+  const w=wealth(m), wPrev=wealth(addMonths(m,-1)), rw=realWage();
+  const ae=avgExp(m), ii=invIncome(m), cross=ae? ii/ae : 0;
+  const hExp=lifeH(exp), hSav=lifeH(saved);
+  let html = `
+  <section class="card hero">
+    <div class="label">Economisit în ${monthLabel(m,{month:'long'})}</div>
+    <div class="big num">${fmt(saved)}</div>
+    <div class="meta">
+      <span class="chip">Rată economisire <b>${rate==null?'–':pct(rate)}</b></span>
+      ${hSav!=null?`<span class="chip">≈ <b>${hrs(hSav)}</b> de viață păstrate</span>`:''}
+    </div>
+  </section>
+  <div class="tiles">
+    <div class="tile"><div class="t"><span class="sw" style="background:var(--s1)"></span>Venituri</div><div class="v num">${fmt(inc)}</div><div class="s">${(n=>n===1?'1 intrare':n+' intrări')(txsOf(m).filter(t=>t.type==='inc').length)}</div></div>
+    <div class="tile"><div class="t"><span class="sw" style="background:var(--s2)"></span>Cheltuieli</div><div class="v num">${fmt(exp)}</div><div class="s">${hExp!=null? hrs(hExp)+' de viață':'<span class="link" data-act="tab" data-id="steps">setează salariul real</span>'}</div></div>
+    <div class="tile" data-act="tab" data-id="wealth"><div class="t">Avere netă</div><div class="v num">${fmt(w.net)}</div><div class="s">${w.net-wPrev.net>=0?'▲':'▼'} ${fmt(Math.abs(w.net-wPrev.net))} față de luna trecută</div></div>
+    <div class="tile" data-act="tab" data-id="steps"><div class="t"><span class="sw" style="background:var(--s3)"></span>Crossover</div><div class="v num">${ae?pct(cross):'–'}</div><div class="s">${fmt(ii)}/lună din investiții</div></div>
+  </div>
+  ${rw?`<div class="card" style="padding:12px 16px"><div class="kv" style="padding:0"><span>Salariul tău real</span><b>${NF1.format(rw.real)} lei / oră</b></div></div>`:''}`;
+
+  // Graficul de perete (Pasul 5): venituri, cheltuieli, venit din investiții
+  const ms=monthsBack(m,12);
+  html += chartCard('wall','Graficul de perete','Pasul 5 · ultimele 12 luni');
+  queueChart('wall',{ type:'line', plugins:[endLabels],
+    data:{ labels:ms.map(shortM), datasets:[
+      lineDs('Venituri', ms.map(x=>hasData(x)?totals(x).inc:null), cssVar('--s1')),
+      lineDs('Cheltuieli', ms.map(x=>hasData(x)?totals(x).exp:null), cssVar('--s2')),
+      lineDs('Investiții', ms.map(x=>wealth(x).known? invIncome(x) : null), cssVar('--s3')) ]},
+    options: baseOpts(fmt,{ layout:{padding:{right:78}}, plugins:{...baseOpts().plugins, endLabels:{enabled:true, color:cssVar('--text')}} }) });
+
+  // Cheltuieli pe categorii (Pasul 3)
+  const bc=byCat(m), rows=cats('exp').map(c=>({c, v:bc[c.id]||0})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v);
+  if(rows.length){
+    const top=rows.slice(0,8), rest=rows.slice(8).reduce((a,r)=>a+r.v,0);
+    const labels=top.map(r=>r.c.icon+' '+r.c.name), vals=top.map(r=>r.v);
+    if(rest>0){ labels.push('Restul categoriilor'); vals.push(rest); }
+    html += `<section class="card"><div class="card-h"><div><h3>Unde se duc banii</h3><p class="sub">Pasul 3 · ${monthLabel(m,{month:'long'})}, în lei și ore de viață</p></div>
+      <button class="seg-btn" data-act="toggleTable" data-id="cats">Tabel</button></div>
+      <div class="chart-wrap" id="w_cats" style="height:${labels.length*34+30}px"><canvas id="c_cats"></canvas></div><div class="tbl hidden" id="t_cats"></div></section>`;
+    const o=baseOpts(v=>fmt(v)+(lifeH(v)!=null?' · '+hrs(lifeH(v)):''),{indexAxis:'y'});
+    o.scales={ x:{grid:{color:cssVar('--sep')}, border:{display:false}, ticks:{color:cssVar('--text2'),font:{size:11},maxTicksLimit:4,callback:v=>fmtK(v)}},
+               y:{grid:{display:false}, border:{color:cssVar('--axis')}, ticks:{color:cssVar('--text'),font:{size:12},callback:function(v){const l=this.getLabelForValue(v);return l.length>24?l.slice(0,23)+'…':l;}}} };
+    queueChart('cats',{type:'bar', data:{labels, datasets:[{label:'Cheltuit', data:vals, backgroundColor:cssVar('--s1'), borderRadius:4, borderSkipped:'start', barThickness:16}]}, options:o},
+      v=>fmt(v)+(lifeH(v)!=null?' · '+hrs(lifeH(v)):''));
+  }
+
+  // Rata de economisire
+  const sr=ms.map(x=>{ if(!hasData(x)) return null; const t=totals(x); return t.inc? Math.round((t.inc-t.exp)/t.inc*100):null; });
+  html += chartCard('rate','Rata de economisire','% din venit păstrat, pe lună');
+  const blue=cssVar('--s1'), red=cssVar('--crit');
+  const ro=baseOpts(v=>v+'%'); ro.scales.y.ticks.callback=v=>v+'%';
+  queueChart('rate',{type:'bar', data:{labels:ms.map(shortM), datasets:[{label:'Rată economisire', data:sr, backgroundColor:sr.map(v=>v<0?red:blue), borderRadius:4, borderSkipped:'start', maxBarThickness:22}]}, options:ro}, v=>v+'%');
+
+  if(!Store.all('tx').length) html += `<div class="card empty"><div class="e-ico">👋</div>Începe cu primul pas: adaugă venitul și cheltuielile lunii cu butonul <b>+</b>, iar în <span class="link" data-act="tab" data-id="steps">Cei 9 pași</span> calculează-ți salariul real pe oră.</div>`;
+  return html;
+}
+
+/* ===================================================================== Ecran: Tranzacții */
+function viewTx(){
+  const all=txsOf(S.month).filter(t=>S.txFilter==='all'||t.type===S.txFilter).sort((a,b)=>b.date.localeCompare(a.date)||(b.id>a.id?1:-1));
+  const {inc,exp}=totals(S.month), nRec=Store.all('rec').length;
+  let html=`
+  <div class="seg" style="margin-top:10px">
+    ${[['all','Toate'],['exp','Cheltuieli'],['inc','Venituri']].map(([k,l])=>`<button class="${S.txFilter===k?'on':''}" data-act="txFilter" data-k="${k}">${l}</button>`).join('')}
+  </div>
+  <div class="tiles" style="margin-bottom:0">
+    <div class="tile"><div class="t">Venituri</div><div class="v num" style="font-size:18px">${fmt(inc)}</div></div>
+    <div class="tile"><div class="t">Cheltuieli</div><div class="v num" style="font-size:18px">${fmt(exp)}</div></div>
+  </div>
+  <div class="list"><button class="row" data-act="recList"><div class="ico">🔁</div><div class="mid"><div class="name">Tranzacții recurente</div><div class="note">${nRec? nRec+' active sau oprite':'Chirie, abonamente, rate, salariu'}</div></div><div class="right small">›</div></button></div>`;
+  if(!all.length) return html+`<div class="empty"><div class="e-ico">🧾</div>Nicio tranzacție în ${monthLabel(S.month)}.<br>Apasă <b>+</b> ca să adaugi una.</div>`;
+  let lastDay='';
+  all.forEach(t=>{
+    if(t.date!==lastDay){
+      if(lastDay) html+='</div>';
+      const dayTot=all.filter(x=>x.date===t.date).reduce((a,x)=>a+(x.type==='inc'?1:-1)*txRON(x),0);
+      html+=`<div class="day-h"><span>${new Date(t.date+'T12:00').toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long'})}</span><span class="num">${dayTot>=0?'+':'−'}${fmt(Math.abs(dayTot))}</span></div><div class="list">`;
+      lastDay=t.date;
+    }
+    const c=catOf(t.cat), ron=txRON(t), h=t.type==='exp'?lifeH(ron):null;
+    html+=`<button class="row" data-act="editTx" data-id="${t.id}"><div class="ico">${esc(c.icon)}</div>
+      <div class="mid"><div class="name">${esc(c.name)}</div><div class="note">${esc(t.note||'')}${t.rec?' 🔁':''}</div></div>
+      <div class="right"><div class="amt ${t.type}">${t.type==='inc'?'+':'−'}${fmtCur(t.amount,t.cur)}</div>
+      <div class="small">${t.cur==='EUR'?fmt(ron):''}${t.cur==='EUR'&&h!=null?' · ':''}${h!=null?hrs(h):''}</div></div></button>`;
+  });
+  return html+'</div>';
+}
+
+/* ===================================================================== Ecran: Bugete + Pasul 4 */
+const QS=[['Împlinire','Am primit împlinire, satisfacție și valoare pe măsura energiei de viață cheltuite?'],
+          ['Valori','Cheltuiala e în acord cu valorile și scopul meu?'],
+          ['Fără job','Cum s-ar schimba cheltuiala dacă n-ar trebui să muncesc pentru bani?']];
+function viewBudget(){
+  const m=S.month, bc=byCat(m);
+  const ex=cats('exp').map(c=>({c, v:bc[c.id]||0})).sort((a,b)=>b.v-a.v || (a.c.order-b.c.order));
+  const totB=ex.reduce((a,r)=>a+num(r.c.budget),0), totS=ex.reduce((a,r)=>a+r.v,0), totSB=ex.filter(r=>num(r.c.budget)).reduce((a,r)=>a+r.v,0);
+  let html=`<section class="card"><div class="card-h"><div><h3>Total cheltuit</h3><p class="sub">${totB?`Categoriile cu buget: ${fmt(totSB)} din ${fmt(totB)}`:'Setează bugete atingând o categorie'}</p></div><b class="num" style="font-size:20px">${fmt(totS)}</b></div>
+    ${totB?barHtml(totSB,totB):''}</section>
+    <details class="card" style="padding:14px 16px"><summary style="font-weight:600">Pasul 4 · cele trei întrebări</summary>
+      ${QS.map((q,i)=>`<p class="hint"><b>${i+1}. ${q[0]}:</b> ${q[1]}</p>`).join('')}
+      <p class="hint">Atinge fiecare buton ca să alternezi: <b>+</b> (da / ar scădea) · <b>0</b> (neutru) · <b>−</b> (nu / ar crește). Pentru întrebarea 3, „−” înseamnă că ai cheltui mai mult.</p></details>
+    <div class="sec-title">Cheltuieli</div><div class="list">`;
+  ex.forEach(({c,v})=>{
+    const ev=Store.get(`ev_${m}_${c.id}`)||{q:[null,null,null]}, h=lifeH(v);
+    html+=`<div class="bud"><div class="bud-top" data-act="editCat" data-id="${c.id}"><div class="ico">${esc(c.icon)}</div>
+      <div class="mid"><div class="name">${esc(c.name)}</div><div class="note small">${h!=null&&v?hrs(h)+' de viață':''}</div></div>
+      <div class="right"><div class="amt num">${fmt(v)}</div><div class="small">${num(c.budget)?'din '+fmt(c.budget):'fără buget'}</div></div></div>
+      ${num(c.budget)?barHtml(v,num(c.budget)):''}
+      ${v>0?`<div class="q-row">${QS.map((q,i)=>{const s=ev.q[i];const cls=s===1?'pos':s===-1?'neg':s===0?'neu':'';return `<button class="q ${cls}" data-act="rate" data-cat="${c.id}" data-i="${i}">${q[0]} <b>${s===1?'+':s===-1?'−':s===0?'0':'?'}</b></button>`;}).join('')}</div>`:''}
+    </div>`;
+  });
+  html+=`</div><div class="sec-title">Venituri</div><div class="list">`;
+  cats('inc').forEach(c=>{ html+=`<button class="row" data-act="editCat" data-id="${c.id}"><div class="ico">${esc(c.icon)}</div><div class="mid"><div class="name">${esc(c.name)}</div></div><div class="right amt inc num">${fmt(bc[c.id]||0)}</div></button>`; });
+  html+=`</div><button class="btn sec" data-act="editCat" data-id="">+ Categorie nouă</button>`;
+  return html;
+}
+function barHtml(v,b){ const p=b? v/b : 0, cls=p>1?'crit':p>=.8?'warn':'';
+  return `<div class="bar"><i class="${cls}" style="width:${Math.min(100,p*100).toFixed(1)}%"></i></div><div class="small" style="margin-top:4px">${p>1?'⚠︎ depășit cu '+fmt(v-b):p>=.8?'Aproape de limită · '+pct(p):pct(p)+' folosit'}</div>`; }
+
+/* ===================================================================== Ecran: Avere (Pasul 1) */
+function viewWealth(){
+  const m=S.month, w=wealth(m), s=settings(), accs=Store.all('acc');
+  const life=toRON(num(s.lifetime.amount), s.lifetime.cur);
+  let html=`<section class="card hero"><div class="label">Avere netă la sfârșitul lunii ${monthLabel(m,{month:'long'})}</div>
+    <div class="big num">${fmt(w.net)}</div>
+    <div class="meta"><span class="chip">Active <b>${fmt(w.assets)}</b></span><span class="chip">Datorii <b>${fmt(w.liab)}</b></span><span class="chip">Investiții <b>${fmt(w.invest)}</b></span></div></section>`;
+  const ms=monthsBack(m,24);
+  html+=chartCard('nw','Evoluția averii nete','ultimele 24 de luni');
+  queueChart('nw',{type:'line', data:{labels:ms.map(shortM), datasets:[lineDs('Avere netă', ms.map(x=>{ const w=wealth(x); return w.known? w.net : null; }), cssVar('--s1'), true)]}, options:baseOpts()});
+  ['asset','liab'].forEach(side=>{
+    const list=accs.filter(a=>(a.side||'asset')===side);
+    html+=`<div class="sec-title">${side==='asset'?'Active':'Datorii'}</div><div class="list">`;
+    if(!list.length) html+=`<div class="empty" style="padding:18px">${side==='asset'?'Adaugă conturi, numerar, XTB, proprietăți':'Credite, leasing, carduri de credit'}</div>`;
+    list.forEach(a=>{ const b=balAt(a,m), pb=balAt(a,addMonths(m,-1)), set=a.bal&&a.bal[m]!=null;
+      html+=`<button class="row" data-act="editAcc" data-id="${a.id}"><div class="ico">${{cash:'💵',bank:'🏦',invest:'📈',property:'🏡',vehicle:'🚗',other:'🗂️',loan:'💳'}[a.kind]||'🗂️'}</div>
+        <div class="mid"><div class="name">${esc(a.name)}</div><div class="note">${CONFIG.accountKinds[a.kind]||''}${set?'':' · <span class="link">actualizează</span>'}</div></div>
+        <div class="right"><div class="amt num">${b==null?'–':fmtCur(b,a.cur)}</div><div class="small">${b!=null&&pb!=null&&b!==pb?(b>pb?'▲ ':'▼ ')+fmtCur(Math.abs(b-pb),a.cur):''}</div></div></button>`; });
+    html+='</div>';
+  });
+  html+=`<button class="btn sec" data-act="editAcc" data-id="">+ Cont / activ / datorie</button>
+  <section class="card"><h3>Pasul 1 · Împacă-te cu trecutul</h3><p class="sub">Câți bani ai câștigat în toată viața și cât a rămas din ei.</p>
+    <div class="kv"><span>Câștiguri totale în viață</span><b>${life?fmt(life):'–'}</b></div>
+    <div class="kv"><span>Avere netă acum</span><b>${fmt(w.net)}</b></div>
+    <div class="kv"><span>Procent păstrat</span><b>${life?pct(w.net/life):'–'}</b></div>
+    <button class="btn sec" data-act="lifetime">Setează câștigurile totale</button></section>`;
+  return html;
+}
+
+/* ===================================================================== Ecran: Cei 9 pași */
+function viewSteps(){
+  const s=settings(), m=ym(new Date()), rw=realWage(), w=wealth(m), ae=avgExp(m), as=avgSav(m), ii=invIncome(m);
+  const needed= ae? ae*12/(s.swr/100) : 0;
+  let monthsTo=null;
+  if(ae && w.invest<needed && as>0){ let cap=w.invest, n=0; const r=s.swr/100/12; while(cap<needed && n<1200){ cap=cap*(1+r)+as; n++; } monthsTo=n<1200?n:null; }
+  const life=toRON(num(s.lifetime.amount), s.lifetime.cur);
+  // Pasul 6: categorii evaluate negativ în ultimele 3 luni
+  const neg={}; monthsBack(m,3).forEach(x=>{ const bc=byCat(x); cats('exp').forEach(c=>{ const ev=Store.get(`ev_${x}_${c.id}`); if(ev && (ev.q[0]===-1||ev.q[1]===-1)) neg[c.id]=(neg[c.id]||0)+(bc[c.id]||0); }); });
+  const negList=Object.entries(neg).sort((a,b)=>b[1]-a[1]);
+  const inc12=avgOver(m,12,x=>hasData(x)?totals(x).inc:null), inc12p=avgOver(addMonths(m,-12),12,x=>hasData(x)?totals(x).inc:null);
+  const nTx=txsOf(m).length, nEv=cats('exp').filter(c=>Store.get(`ev_${m}_${c.id}`)).length, nCatSp=Object.keys(byCat(m)).length;
+
+  const steps=[
+    ['Împacă-te cu trecutul','Află câți bani ai câștigat în toată viața și fă bilanțul: ce ai (active) și ce datorezi.',
+      `<div class="kv"><span>Câștiguri totale</span><b>${life?fmt(life):'–'}</b></div><div class="kv"><span>Avere netă</span><b>${fmt(w.net)}</b></div>
+       <button class="btn sec" data-act="tab" data-id="wealth">Deschide Avere</button>`],
+    ['Fii în prezent: salariul real','Banii sunt energie de viață. Calculează cât câștigi de fapt pe oră, după costurile și timpul pe care ți le cere jobul.', wageForm(rw)],
+    ['Unde se duc banii?','Notează fiecare intrare și ieșire, iar la final de lună fă totalul pe categorii, transformat în ore de viață.',
+      `<div class="kv"><span>Tranzacții în luna curentă</span><b>${nTx}</b></div><button class="btn sec" data-act="tab" data-id="tx">Deschide Tranzacții</button>`],
+    ['Cele trei întrebări','Pentru fiecare categorie, lună de lună: împlinire, valori, viață fără job.',
+      `<div class="kv"><span>Categorii evaluate luna aceasta</span><b>${nEv} / ${nCatSp}</b></div><button class="btn sec" data-act="tab" data-id="budget">Evaluează în Bugete</button>`],
+    ['Fă vizibilă energia vieții','Graficul de perete: venituri și cheltuieli totale, lună de lună. Tendința e mai importantă decât o lună izolată.',
+      `<button class="btn sec" data-act="tab" data-id="home">Vezi graficul de perete</button>`],
+    ['Prețuiește energia: cheltuie mai puțin','Taie întâi unde evaluarea e negativă. Fără privațiuni: cumperi conștient, întreții, repari, compari.',
+      negList.length? negList.map(([id,v])=>`<div class="kv"><span>${esc(catOf(id).icon+' '+catOf(id).name)}</span><b>${fmt(v)} / 3 luni</b></div>`).join('')
+       : `<p class="hint">Nicio categorie evaluată negativ în ultimele 3 luni. Evaluează categoriile în Bugete (Pasul 4).</p>`],
+    ['Prețuiește energia: câștigă mai mult','Crește venitul pe oră, fără să sacrifici sănătatea sau familia.',
+      `<div class="kv"><span>Venit mediu / lună (12 luni)</span><b>${inc12?fmt(inc12):'–'}</b></div><div class="kv"><span>Cele 12 luni anterioare</span><b>${inc12p?fmt(inc12p):'–'}</b></div>
+       ${inc12&&inc12p?`<div class="kv"><span>Evoluție</span><b>${inc12>=inc12p?'▲':'▼'} ${pct(Math.abs(inc12/inc12p-1))}</b></div>`:''}
+       ${rw?`<div class="kv"><span>Salariu real / oră</span><b>${NF1.format(rw.real)} lei</b></div>`:''}`],
+    ['Capitalul și punctul de crossover','Când venitul lunar din investiții depășește cheltuielile lunare, munca devine opțională.',
+      `<div class="kv"><span>Cheltuieli medii / lună</span><b>${ae?fmt(ae):'–'}</b></div>
+       <div class="kv"><span>Capital investit</span><b>${fmt(w.invest)}</b></div>
+       <div class="kv"><span>Venit din investiții (${NF1.format(s.swr)}%/an)</span><b>${fmt(ii)} / lună</b></div>
+       <div class="kv"><span>Capital necesar</span><b>${ae?fmt(needed):'–'}</b></div>
+       <div class="kv"><span>Progres</span><b>${ae?pct(ii/ae):'–'}</b></div>
+       ${ae?barHtml(Math.min(ii,ae),ae).replace(/<div class="small".*$/,''):''}
+       <div class="kv"><span>Estimare până la crossover</span><b>${monthsTo!=null? NF1.format(monthsTo/12)+' ani':'–'}</b></div>
+       <p class="hint">Estimarea presupune că economisești în continuare media ultimelor 12 luni (${fmt(as)}/lună) și că investițiile cresc cu ${NF1.format(s.swr)}% pe an. E un calcul orientativ, nu o prognoză.</p>
+       <div class="field"><label>Rata anuală pentru calcul (%)</label><input class="inp" inputmode="decimal" value="${s.swr}" data-set="swr"></div>`],
+    ['Gestionează-ți finanțele','Fond de urgență, apoi investiții sigure, pe termen lung, pentru venit stabil. Fără speculații.',
+      `<div class="kv"><span>Fond de urgență țintă (${CONFIG.emergencyMonths} luni)</span><b>${ae?fmt(ae*CONFIG.emergencyMonths):'–'}</b></div>
+       <div class="kv"><span>Lichidități (numerar + bancă)</span><b>${fmt(w.liquid)}</b></div>
+       ${ae?`<div class="kv"><span>Acoperire</span><b>${NF1.format(w.liquid/ae)} luni</b></div>`:''}
+       <p class="hint">Conturile de tip „Investiții” intră în calculul crossover; cele de tip „Numerar” și „Cont bancar” intră în fondul de urgență.</p>`],
+  ];
+  const done=steps.filter((_,i)=>s.steps[i+1]).length;
+  let html=`<section class="card"><div class="card-h"><div><h3>Progres</h3><p class="sub">${done} din 9 pași bifați</p></div><b class="num">${pct(done/9)}</b></div>
+    <div class="bar"><i style="width:${done/9*100}%;background:var(--accent)"></i></div></section>`;
+  steps.forEach(([t,d,body],i)=>{
+    const n=i+1, open=S.openStep===n, isDone=!!s.steps[n];
+    html+=`<section class="card"><div class="step"><button class="step-n ${isDone?'done':''}" data-act="stepDone" data-n="${n}" aria-label="Bifează pasul ${n}">${isDone?'✓':n}</button>
+      <div class="mid" data-act="stepOpen" data-n="${n}"><h3>${t}</h3><p>${d}</p></div><div class="small" data-act="stepOpen" data-n="${n}">${open?'▴':'▾'}</div></div>
+      ${open?`<div class="step-body">${body}</div>`:''}</section>`;
+  });
+  html+=`<p class="hint" style="text-align:center;margin-top:18px">Structura urmează cei 9 pași din „Banii sau viața” (Vicki Robin, Joe Dominguez).</p>`;
+  return html;
+}
+function wageForm(rw){
+  const w=settings().wage;
+  const curSel=(k,v)=>`<select class="inp" data-wage="${k}"><option ${v==='EUR'?'selected':''}>EUR</option><option ${v==='RON'?'selected':''}>RON</option></select>`;
+  return `<div class="grid2"><div class="field"><label>Venit net lunar</label><input class="inp" inputmode="decimal" data-wage="net" value="${w.net||''}"></div><div class="field"><label>Monedă</label>${curSel('netCur',w.netCur)}</div></div>
+    <div class="grid2"><div class="field"><label>Ore lucrate / săpt.</label><input class="inp" inputmode="decimal" data-wage="hours" value="${w.hours||''}"></div>
+    <div class="field"><label>Ore extra pentru job / săpt.</label><input class="inp" inputmode="decimal" data-wage="extra" value="${w.extra||''}"></div></div>
+    <p class="hint">Ore extra: navetă, deplasări DE ↔ RO, pregătire, recuperare după muncă.</p>
+    <div class="grid2"><div class="field"><label>Costuri lunare cauzate de job</label><input class="inp" inputmode="decimal" data-wage="costs" value="${w.costs||''}"></div><div class="field"><label>Monedă</label>${curSel('costsCur',w.costsCur)}</div></div>
+    <p class="hint">Costuri job: drum, cazare, mâncare în oraș la muncă, haine de lucru, servicii pe care le plătești pentru că n-ai timp.</p>
+    ${rw?`<div class="kv"><span>Salariu nominal / oră</span><b>${NF1.format(rw.nominal)} lei</b></div><div class="kv"><span>Ore reale dedicate / lună</span><b>${NF0.format(rw.h)} h</b></div>
+      <div class="kv"><span><b style="color:var(--text)">Salariu real / oră</b></span><b style="font-size:18px">${NF1.format(rw.real)} lei</b></div>`:'<p class="hint">Completează venitul și orele.</p>'}`;
+}
+
+/* ===================================================================== Formulare (sheet) */
+function openSheet(title, body, mount){
+  $('#sheet-title').textContent=title; $('#sheet-body').innerHTML=body;
+  $('#sheet').classList.add('open'); $('#backdrop').classList.add('open'); $('#sheet').scrollTop=0;
+  mount && mount($('#sheet-body'));
+}
+function closeSheet(){ $('#sheet').classList.remove('open'); $('#backdrop').classList.remove('open'); }
+function segHtml(name, opts, val){ return `<div class="seg" data-seg="${name}">${opts.map(([k,l])=>`<button type="button" class="${k===val?'on':''}" data-v="${k}">${l}</button>`).join('')}</div>`; }
+function segVal(root,name){ return $(`[data-seg="${name}"] .on`,root)?.dataset.v; }
+function bindSegs(root, onChange){ root.querySelectorAll('[data-seg]').forEach(sg=>sg.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); onChange&&onChange(sg.dataset.seg,b.dataset.v); })); }
+const catOptions = (type, sel) => cats(type).map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.icon+' '+c.name)}</option>`).join('');
+
+function txSheet(id){
+  const t=id? {...Store.get(id), id} : {type:'exp', amount:'', cur:'RON', rate:fx(), cat:'cat_exp_food', date: S.month===ym(new Date())?today():S.month+'-01', note:''};
+  openSheet(id?'Editează tranzacția':'Tranzacție nouă', `
+    ${segHtml('type',[['exp','Cheltuială'],['inc','Venit']],t.type)}
+    <div class="field"><input class="inp big num" id="f_amt" inputmode="decimal" placeholder="0" value="${t.amount}"></div>
+    ${segHtml('cur',[['RON','Lei'],['EUR','Euro']],t.cur)}
+    <div class="field ${t.cur==='EUR'?'':'hidden'}" id="f_rate_w"><label>Curs EUR → RON</label><input class="inp" id="f_rate" inputmode="decimal" value="${t.rate||fx()}"></div>
+    <div class="field"><label>Categorie</label><select class="inp" id="f_cat">${catOptions(t.type,t.cat)}</select></div>
+    <div class="grid2"><div class="field"><label>Data</label><input class="inp" type="date" id="f_date" value="${t.date}"></div>
+      <div class="field"><label>Notă</label><input class="inp" id="f_note" value="${esc(t.note)}" placeholder="opțional"></div></div>
+    <div class="hint" id="f_info"></div>
+    ${!id?`<label class="check"><input type="checkbox" id="f_rec"> Repetă lunar (tranzacție recurentă)</label>`:''}
+    <button class="btn" id="f_save">Salvează</button>
+    ${id?`<button class="btn danger" id="f_del">Șterge</button>`:''}`, root=>{
+    const info=()=>{ const cur=segVal(root,'cur'), a=num($('#f_amt').value), ron=toRON(a,cur,num($('#f_rate').value)), h=lifeH(ron);
+      $('#f_info').textContent = a? `${cur==='EUR'?'≈ '+fmt(ron)+' · ':''}${h!=null?'≈ '+hrs(h)+' de viață':''}`:''; };
+    bindSegs(root,(n,v)=>{ if(n==='type'){ $('#f_cat').innerHTML=catOptions(v); } if(n==='cur'){ $('#f_rate_w').classList.toggle('hidden',v!=='EUR'); } info(); });
+    $('#f_amt').addEventListener('input',info); $('#f_rate').addEventListener('input',info); info();
+    if(!id) setTimeout(()=>$('#f_amt').focus(),300);
+    $('#f_save').onclick=()=>{
+      const a=num($('#f_amt').value); if(a<=0){ toast('Introdu o sumă'); return; }
+      const cur=segVal(root,'cur'), data={type:segVal(root,'type'), amount:a, cur, rate:cur==='EUR'?num($('#f_rate').value)||fx():null,
+        cat:$('#f_cat').value, date:$('#f_date').value||today(), note:$('#f_note').value.trim()};
+      if(t.rec) data.rec=t.rec;
+      if(!id && $('#f_rec').checked){
+        const rid=uid(); Store.put('rec',rid,{type:data.type, amount:a, cur, cat:data.cat, day:+data.date.slice(8,10), note:data.note, start:data.date.slice(0,7), active:true});
+        Store.put('tx',`tx_r_${rid}_${data.date.slice(0,7)}`,{...data, rec:rid});
+      } else Store.put('tx', id||('tx_'+uid()), data);
+      closeSheet(); render(); toast('Salvat');
+    };
+    if(id) $('#f_del').onclick=()=>{ if(confirm('Ștergi tranzacția?')){ Store.del(id); closeSheet(); render(); } };
+  });
+}
+
+function recListSheet(){
+  const list=Store.all('rec');
+  openSheet('Tranzacții recurente', `<p class="hint">Se adaugă automat în fiecare lună, în ziua aleasă. Dacă ștergi o tranzacție generată, nu mai apare din nou în luna aceea.</p>
+    <div class="list">${list.length? list.map(r=>{ const c=catOf(r.cat); return `<button class="row" data-act="editRec" data-id="${r.id}"><div class="ico">${esc(c.icon)}</div>
+      <div class="mid"><div class="name">${esc(r.note||c.name)}</div><div class="note">ziua ${r.day} · din ${monthLabel(r.start,{month:'short',year:'numeric'})}${r.active?'':' · oprită'}</div></div>
+      <div class="right amt ${r.type}">${r.type==='inc'?'+':'−'}${fmtCur(r.amount,r.cur)}</div></button>`; }).join('') : '<div class="empty">Nicio tranzacție recurentă.</div>'}</div>
+    <button class="btn" data-act="editRec" data-id="">+ Recurentă nouă</button>`);
+}
+function recSheet(id){
+  const r=id? {...Store.get(id), id} : {type:'exp', amount:'', cur:'RON', cat:'cat_exp_home', day:1, note:'', start:S.month, active:true};
+  openSheet(id?'Editează recurenta':'Recurentă nouă', `
+    ${segHtml('type',[['exp','Cheltuială'],['inc','Venit']],r.type)}
+    <div class="field"><input class="inp big num" id="r_amt" inputmode="decimal" placeholder="0" value="${r.amount}"></div>
+    ${segHtml('cur',[['RON','Lei'],['EUR','Euro']],r.cur)}
+    <div class="field"><label>Categorie</label><select class="inp" id="r_cat">${catOptions(r.type,r.cat)}</select></div>
+    <div class="field"><label>Denumire</label><input class="inp" id="r_note" value="${esc(r.note)}" placeholder="ex. Salariu Viscom, Netflix, Rată"></div>
+    <div class="grid2"><div class="field"><label>Ziua din lună</label><input class="inp" id="r_day" inputmode="numeric" value="${r.day}"></div>
+      <div class="field"><label>Începând cu luna</label><input class="inp" type="month" id="r_start" value="${r.start}"></div></div>
+    <div class="field"><label>Până la luna (opțional)</label><input class="inp" type="month" id="r_end" value="${r.end||''}"></div>
+    <label class="check"><input type="checkbox" id="r_active" ${r.active?'checked':''}> Activă</label>
+    <p class="hint">Suma în EUR se convertește la cursul din Setări, din momentul generării. Poți corecta cursul pe fiecare tranzacție.</p>
+    <button class="btn" id="r_save">Salvează</button>${id?'<button class="btn danger" id="r_del">Șterge recurenta</button>':''}`, root=>{
+    bindSegs(root,(n,v)=>{ if(n==='type') $('#r_cat').innerHTML=catOptions(v); });
+    $('#r_save').onclick=()=>{ const a=num($('#r_amt').value); if(a<=0){toast('Introdu o sumă');return;}
+      const d=Math.max(1,Math.min(31,parseInt($('#r_day').value)||1));
+      Store.put('rec', id||uid(), {type:segVal(root,'type'), amount:a, cur:segVal(root,'cur'), cat:$('#r_cat').value, day:d, note:$('#r_note').value.trim(),
+        start:$('#r_start').value||S.month, end:$('#r_end').value||null, active:$('#r_active').checked});
+      genRecurring(); recListSheet(); render(); toast('Salvat'); };
+    if(id) $('#r_del').onclick=()=>{ if(confirm('Ștergi recurenta? Tranzacțiile deja generate rămân.')){ Store.del(id); recListSheet(); render(); } };
+  });
+}
+
+function catSheet(id){
+  const c=id? {...Store.get(id), id} : {name:'', icon:'📦', type:'exp', budget:0};
+  openSheet(id?'Categorie':'Categorie nouă', `
+    ${segHtml('type',[['exp','Cheltuială'],['inc','Venit']],c.type)}
+    <div class="grid2" style="grid-template-columns:80px 1fr"><div class="field"><label>Icon</label><input class="inp" id="c_icon" value="${esc(c.icon)}" style="text-align:center;font-size:22px"></div>
+      <div class="field"><label>Nume</label><input class="inp" id="c_name" value="${esc(c.name)}"></div></div>
+    <div class="field"><label>Buget lunar (lei, 0 = fără buget)</label><input class="inp" id="c_bud" inputmode="decimal" value="${c.budget||''}"></div>
+    <button class="btn" id="c_save">Salvează</button>${id?'<button class="btn danger" id="c_del">Arhivează categoria</button>':''}`, root=>{
+    bindSegs(root);
+    $('#c_save').onclick=()=>{ const name=$('#c_name').value.trim(); if(!name){toast('Introdu un nume');return;}
+      Store.put('cat', id||('cat_'+uid()), {...c, name, icon:$('#c_icon').value.trim()||'📦', type:segVal(root,'type'), budget:num($('#c_bud').value), order:c.order??999});
+      closeSheet(); render(); };
+    if(id) $('#c_del').onclick=()=>{ if(confirm('Arhivezi categoria? Tranzacțiile existente rămân.')){ Store.put('cat',id,{...c, archived:true}); closeSheet(); render(); } };
+  });
+}
+
+function accSheet(id){
+  const a=id? {...Store.get(id), id} : {name:'', side:'asset', kind:'bank', cur:'RON', bal:{}};
+  const m=S.month, cur=balAt(a,m);
+  const hist=Object.entries(a.bal||{}).sort((x,y)=>y[0].localeCompare(x[0])).slice(0,12);
+  openSheet(id?a.name:'Cont nou', `
+    ${segHtml('side',[['asset','Activ'],['liab','Datorie']],a.side||'asset')}
+    <div class="field"><label>Nume</label><input class="inp" id="a_name" value="${esc(a.name)}" placeholder="ex. Banca Transilvania, XTB, Credit casă"></div>
+    <div class="grid2"><div class="field"><label>Tip</label><select class="inp" id="a_kind">${Object.entries(CONFIG.accountKinds).map(([k,l])=>`<option value="${k}" ${k===a.kind?'selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label>Monedă</label><select class="inp" id="a_cur"><option ${a.cur==='RON'?'selected':''}>RON</option><option ${a.cur==='EUR'?'selected':''}>EUR</option></select></div></div>
+    <div class="field"><label>Sold la sfârșitul lunii ${monthLabel(m)}</label><input class="inp big num" id="a_bal" inputmode="decimal" value="${a.bal&&a.bal[m]!=null?a.bal[m]:(cur??'')}" placeholder="0"></div>
+    <p class="hint">Datoriile se introduc cu valoare pozitivă (soldul rămas de plată). Soldurile în EUR se convertesc la cursul curent.</p>
+    <button class="btn" id="a_save">Salvează</button>
+    ${hist.length?`<div class="sec-title">Istoric solduri</div><div class="list">${hist.map(([k,v])=>`<div class="row"><div class="mid">${monthLabel(k)}</div><div class="right amt num">${fmtCur(num(v),a.cur)}</div></div>`).join('')}</div>`:''}
+    ${id?'<button class="btn danger" id="a_del">Șterge contul</button>':''}`, root=>{
+    bindSegs(root,(n,v)=>{ if(n==='side' && v==='liab') $('#a_kind').value='loan'; });
+    $('#a_save').onclick=()=>{ const name=$('#a_name').value.trim(); if(!name){toast('Introdu un nume');return;}
+      const bal={...(a.bal||{})}; const v=$('#a_bal').value.trim(); if(v!=='') bal[m]=num(v);
+      Store.put('acc', id||('acc_'+uid()), {name, side:segVal(root,'side'), kind:$('#a_kind').value, cur:$('#a_cur').value, bal});
+      closeSheet(); render(); toast('Salvat'); };
+    if(id) $('#a_del').onclick=()=>{ if(confirm('Ștergi contul cu tot istoricul?')){ Store.del(id); closeSheet(); render(); } };
+  });
+}
+
+function lifetimeSheet(){
+  const l=settings().lifetime;
+  openSheet('Câștiguri totale în viață', `<p class="hint">Adună toate veniturile nete din toată viața (salarii, bonusuri, alte venituri). Extrasele, fluturașii și declarațiile vechi ajută. O estimare rezonabilă e suficientă.</p>
+    <div class="field"><input class="inp big num" id="l_amt" inputmode="decimal" value="${l.amount||''}" placeholder="0"></div>
+    ${segHtml('cur',[['RON','Lei'],['EUR','Euro']],l.cur)}
+    <button class="btn" id="l_save">Salvează</button>`, root=>{ bindSegs(root);
+    $('#l_save').onclick=()=>{ saveSettings({lifetime:{amount:num($('#l_amt').value), cur:segVal(root,'cur')}}); closeSheet(); render(); }; });
+}
+
+function settingsSheet(){
+  const s=settings(), c=Sync.cfg()||{url:'',key:''};
+  const authHtml = !Sync.sb ? '' : Sync.user
+    ? `<div class="kv"><span>Autentificat ca</span><b>${esc(Sync.user.email)}</b></div>
+       <div class="grid2"><button class="btn sec" id="s_sync">Sincronizează</button><button class="btn sec" id="s_full">Resincronizare completă</button></div>
+       <button class="btn danger" id="s_out">Deconectare</button>`
+    : `<div class="field"><label>Email</label><input class="inp" id="s_email" type="email" autocomplete="username"></div>
+       <div class="field"><label>Parolă</label><input class="inp" id="s_pw" type="password" autocomplete="current-password"></div>
+       <div class="grid2"><button class="btn" id="s_in">Autentificare</button><button class="btn sec" id="s_up">Cont nou</button></div>`;
+  openSheet('Setări', `
+    <div class="sec-title">Curs valutar</div>
+    <div class="grid2"><div class="field"><label>1 EUR = ? RON</label><input class="inp" id="s_fx" inputmode="decimal" value="${s.fx}"></div>
+      <div class="field"><label>&nbsp;</label><button class="btn sec" id="s_fxget" style="margin:0">Curs BCE azi</button></div></div>
+    <p class="hint">Cursul se salvează pe fiecare tranzacție în EUR, la introducere. Schimbarea lui nu modifică tranzacțiile vechi.</p>
+    <div class="sec-title">Sincronizare în cloud (Supabase)</div>
+    <div class="hint">Status: <b>${syncPill().replace(/<[^>]+>/g,'')}</b> ${Sync.msg?'· '+esc(Sync.msg):''}</div>
+    <div class="field"><label>Project URL</label><input class="inp" id="s_url" value="${esc(c.url)}" placeholder="https://xxxx.supabase.co" autocapitalize="off"></div>
+    <div class="field"><label>Publishable / anon key</label><input class="inp" id="s_key" value="${esc(c.key)}" autocapitalize="off"></div>
+    <button class="btn sec" id="s_cloud">Salvează conexiunea</button>
+    ${authHtml}
+    <div class="sec-title">Date</div>
+    <div class="grid2"><button class="btn sec" id="s_exp">Export JSON</button><button class="btn sec" id="s_imp">Import JSON</button></div>
+    <input type="file" id="s_file" accept="application/json,.json" class="hidden">
+    <button class="btn danger" id="s_wipe">Șterge datele de pe acest dispozitiv</button>
+    <p class="hint" style="text-align:center">Versiunea ${APP_VERSION}</p>`, root=>{
+    $('#s_fx').onchange=()=>{ saveSettings({fx:num($('#s_fx').value)||CONFIG.fxDefault}); render(); toast('Curs salvat'); };
+    $('#s_fxget').onclick=async()=>{ try{ const r=await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=RON'); const j=await r.json();
+        const v=j.rates.RON; $('#s_fx').value=v; saveSettings({fx:v}); render(); toast(`1 EUR = ${v} RON (BCE, ${j.date})`); } catch(e){ toast('Nu am putut lua cursul'); } };
+    $('#s_cloud').onclick=async()=>{ const url=$('#s_url').value.trim().replace(/\/+$/,''), key=$('#s_key').value.trim();
+      if(!url||!key){ localStorage.removeItem('bsv_cloud'); await Sync.init(); settingsSheet(); return; }
+      localStorage.setItem('bsv_cloud', JSON.stringify({url,key})); await Sync.init(); settingsSheet(); toast('Conexiune salvată'); };
+    const doAuth=async(up)=>{ try{ await Sync.signIn($('#s_email').value.trim(), $('#s_pw').value, up); settingsSheet(); render(); toast('Autentificat'); } catch(e){ toast(e.message); } };
+    if($('#s_in')){ $('#s_in').onclick=()=>doAuth(false); $('#s_up').onclick=()=>doAuth(true); }
+    if($('#s_sync')){ $('#s_sync').onclick=async()=>{ await Sync.run(); render(); settingsSheet(); };
+      $('#s_full').onclick=async()=>{ await Sync.run(true); render(); settingsSheet(); };
+      $('#s_out').onclick=async()=>{ await Sync.signOut(); settingsSheet(); }; }
+    $('#s_exp').onclick=()=>{ const blob=new Blob([JSON.stringify({app:'banii-sau-viata', exported:new Date().toISOString(), recs:Store.recs},null,1)],{type:'application/json'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`banii-sau-viata-${today()}.json`; a.click(); };
+    $('#s_imp').onclick=()=>$('#s_file').click();
+    $('#s_file').onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
+      try{ const j=JSON.parse(await f.text()); let n=0;
+        Object.values(j.recs||{}).forEach(r=>{ const l=Store.recs[r.id]; if(!l || Date.parse(r.updated_at)>Date.parse(l.updated_at)){ Store.recs[r.id]=r; Store.pending.add(r.id); n++; } });
+        Store.save(); Sync.soon(); render(); toast(`${n} înregistrări importate`); } catch(err){ toast('Fișier invalid'); } };
+    $('#s_wipe').onclick=()=>{ if(confirm('Ștergi toate datele de pe acest dispozitiv? Datele din cloud rămân. Fără cloud, se pierd definitiv.')){
+      ['bsv_recs','bsv_pending','bsv_since'].forEach(k=>localStorage.removeItem(k)); Store.load(); ensureSeed(); closeSheet(); render(); } };
+  });
+}
+
+/* ===================================================================== Acțiuni (click) */
+const ACT={
+  tab:d=>{ S.tab=d.id; closeSheet(); render(); window.scrollTo(0,0); },
+  month:d=>{ S.month=addMonths(S.month,+d.d); render(); },
+  addTx:()=>txSheet(null), editTx:d=>txSheet(d.id),
+  txFilter:d=>{ S.txFilter=d.k; render(); },
+  recList:()=>recListSheet(), editRec:d=>recSheet(d.id||null),
+  editCat:d=>catSheet(d.id||null), editAcc:d=>accSheet(d.id||null),
+  lifetime:()=>lifetimeSheet(), settings:()=>settingsSheet(), closeSheet:()=>closeSheet(),
+  toggleTable:(d,el)=>{ const w=$('#w_'+d.id), t=$('#t_'+d.id); const show=t.classList.contains('hidden'); t.classList.toggle('hidden',!show); w.classList.toggle('hidden',show); el.textContent=show?'Grafic':'Tabel'; },
+  rate:d=>{ const id=`ev_${S.month}_${d.cat}`, ev=Store.get(id)||{q:[null,null,null]}, q=[...ev.q], i=+d.i;
+    q[i] = q[i]==null ? 1 : q[i]===1 ? 0 : q[i]===0 ? -1 : null; Store.put('eval',id,{q}); render(); },
+  stepOpen:d=>{ S.openStep = S.openStep===+d.n ? null : +d.n; render(); },
+  stepDone:d=>{ const s=settings(); s.steps[d.n]=!s.steps[d.n]; saveSettings({steps:s.steps}); render(); },
+};
+document.addEventListener('click',e=>{ const a=e.target.closest('[data-act]'); if(!a) return; const f=ACT[a.dataset.act]; if(f){ e.preventDefault(); f(a.dataset,a,e); } });
+// câmpuri editate direct pe ecranul Pași
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.wage){ const w=settings().wage; w[t.dataset.wage]= /Cur$/.test(t.dataset.wage)? t.value : num(t.value); saveSettings({wage:w}); render(); }
+  if(t.dataset.set==='swr'){ saveSettings({swr:num(t.value)||CONFIG.swrDefault}); render(); }
+});
+// glisare în jos pentru închiderea formularului
+(()=>{ let y0=null; const sh=$('#sheet');
+  sh.addEventListener('touchstart',e=>{ y0 = sh.scrollTop<=0 ? e.touches[0].clientY : null; },{passive:true});
+  sh.addEventListener('touchend',e=>{ if(y0!=null && e.changedTouches[0].clientY-y0>110) closeSheet(); y0=null; },{passive:true}); })();
+
+/* ===================================================================== Pornire */
+const APP_VERSION='1.0.0';
+Store.load(); ensureSeed(); genRecurring(); render();
+Sync.init();
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ genRecurring(); Sync.run(); } });
+window.addEventListener('online',()=>Sync.run());
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>render());
+if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
