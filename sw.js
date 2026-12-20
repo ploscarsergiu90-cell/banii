@@ -1,7 +1,7 @@
 // Service worker: aplicația pornește și fără internet.
 // Când modifici index.html, crește VERSION ca telefonul să ia versiunea nouă.
-const VERSION = 'bsv-v1.1.0';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+const VERSION = 'bsv-v1.2.0';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/logo.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 const CDN = ['https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
              'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js'];
 

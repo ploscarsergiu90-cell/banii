@@ -11,7 +11,8 @@
 <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
 <title>Banii sau Viața</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -185,6 +186,50 @@ nav.tabbar button.on{color:var(--accent)}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-150%);z-index:60;background:var(--text);color:var(--bg);
   padding:10px 16px;border-radius:12px;font-size:14px;font-weight:550;transition:transform .3s;max-width:90vw}
 #toast.show{transform:translate(-50%,0)}
+
+/* Logo */
+.h-in{max-width:720px;margin:0 auto}
+.h-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.h-brand > svg{width:34px;height:34px;flex:none;border-radius:9px}
+.side-brand{display:none}
+.logo-lg svg{width:84px;height:84px;border-radius:20px;box-shadow:0 8px 24px rgba(23,87,172,.28)}
+.tile[data-act]{cursor:pointer}
+
+/* Tabletă: aceeași navigare jos, conținut mai lat, 4 indicatori pe rând */
+@media (min-width:700px){
+  .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .h-in, main{max-width:860px}
+  .chart-wrap{height:250px}
+}
+/* Monitor: meniu lateral cu logo, panou pe 2 coloane, formulare ca ferestre centrate */
+@media (min-width:1000px){
+  body{padding-left:240px;padding-bottom:32px}
+  body.auth{padding-left:0}
+  nav.tabbar{top:0;right:auto;width:240px;flex-direction:column;justify-content:flex-start;gap:4px;
+    padding:22px 14px;border-top:0;border-right:1px solid var(--sep);background:var(--card)}
+  nav.tabbar button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;font-weight:550;padding:10px 12px;border-radius:10px}
+  nav.tabbar button svg{width:22px;height:22px}
+  nav.tabbar button:hover{background:var(--card2)}
+  nav.tabbar button.on{background:var(--accent-soft)}
+  .side-brand{display:flex;align-items:center;gap:11px;padding:2px 8px 22px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--text)}
+  .side-brand svg{width:38px;height:38px;border-radius:10px;flex:none}
+  .side-brand small{display:block;font-size:11.5px;font-weight:500;color:var(--text2);letter-spacing:0}
+  .h-brand > svg{display:none}
+  header{padding-top:18px}
+  main{padding:8px 24px 32px}
+  .h-in.wide, main.wide{max-width:1180px}
+  main.wide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
+  main.wide > *{grid-column:1/-1}
+  main.wide > .half{grid-column:auto}
+  .chart-wrap{height:290px}
+  .hero .big{font-size:46px}
+  .fab{bottom:32px;right:36px}
+  .month-sw{max-width:420px}
+  #sheet{left:50%;right:auto;bottom:auto;top:50%;margin:0;width:min(560px,92vw);max-height:86vh;border-radius:20px;
+    transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s;padding-bottom:24px}
+  #sheet.open{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+  .grab{display:none}
+}
 </style>
 </head>
 <body>
@@ -470,6 +515,8 @@ const TABS = [
   ['wealth','Avere','<path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2 10l10-7 10 7z"/>'],
   ['steps','Cei 9 pași','<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'],
 ];
+// Logo: clepsidră cu monedă (aceeași geometrie ca icons/logo.svg)
+const LOGO = `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#1757AC"/><path d="M38 24h44M38 96h44" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M43 27c0 18 17 24 17 33s-17 15-17 33M77 27c0 18-17 24-17 33s17 15 17 33" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M50 38h20l-10 11z" fill="#fff" fill-opacity=".85"/><circle cx="60" cy="80" r="11" fill="#F2A600"/><circle cx="60" cy="80" r="6.5" fill="none" stroke="#fff" stroke-width="2"/></svg>`;
 const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 let charts=[], chartQueue=[];
 
@@ -477,13 +524,14 @@ function render(){
   charts.forEach(c=>c.destroy()); charts=[];
   if(Sync.cfg() && !Sync.ready && navigator.onLine){ $('#hdr').innerHTML=''; $('#tabbar').classList.add('hidden'); $('#fab').classList.add('hidden'); $('#main').innerHTML='<div class="empty"><div class="e-ico">⏳</div>Se încarcă…</div>'; return; }
   if(Sync.gate()){ renderLogin(); return; }
-  $('#tabbar').classList.remove('hidden');
-  const tabMeta=TABS.find(t=>t[0]===S.tab);
-  $('#hdr').innerHTML = `
-    <div class="h-row"><h1 class="h-title">${tabMeta[1]}</h1>
+  $('#tabbar').classList.remove('hidden'); document.body.classList.remove('auth');
+  const tabMeta=TABS.find(t=>t[0]===S.tab), wide=S.tab==='home'?'wide':'';
+  $('#hdr').innerHTML = `<div class="h-in ${wide}">
+    <div class="h-row"><div class="h-brand">${LOGO}<h1 class="h-title">${tabMeta[1]}</h1></div>
       <div class="h-actions">${syncPill()}<button class="icon-btn" data-act="settings" aria-label="Setări">${svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')}</button></div></div>
-    ${S.tab!=='steps' ? `<div class="month-sw"><button data-act="month" data-d="-1" aria-label="Luna anterioară">‹</button><span>${monthLabel(S.month)}</span><button data-act="month" data-d="1" aria-label="Luna următoare">›</button></div>`:''}`;
-  $('#tabbar').innerHTML = TABS.map(([id,label,p])=>`<button class="${S.tab===id?'on':''}" data-act="tab" data-id="${id}">${svg(p)}<span>${label}</span></button>`).join('');
+    ${S.tab!=='steps' ? `<div class="month-sw"><button data-act="month" data-d="-1" aria-label="Luna anterioară">‹</button><span>${monthLabel(S.month)}</span><button data-act="month" data-d="1" aria-label="Luna următoare">›</button></div>`:''}</div>`;
+  $('#main').className = wide;
+  $('#tabbar').innerHTML = `<div class="side-brand">${LOGO}<div>Banii sau Viața<small>Energia vieții, la vedere</small></div></div>` + TABS.map(([id,label,p])=>`<button class="${S.tab===id?'on':''}" data-act="tab" data-id="${id}">${svg(p)}<span>${label}</span></button>`).join('');
   $('#fab').classList.toggle('hidden', !(S.tab==='home'||S.tab==='tx'));
   charts.forEach(c=>c.destroy()); charts=[]; chartQueue=[];
   $('#main').innerHTML = ({home:viewHome, tx:viewTx, budget:viewBudget, wealth:viewWealth, steps:viewSteps})[S.tab]();
@@ -494,6 +542,7 @@ function render(){
 function renderLogin(){
   const L=S.login;
   $('#hdr').innerHTML=''; $('#tabbar').classList.add('hidden'); $('#fab').classList.add('hidden');
+  document.body.classList.add('auth'); $('#main').className='';
   let form;
   if(L.mode==='code') form=`
     <p class="hint">Am trimis un cod de 6 cifre la <b>${esc(L.email)}</b>. Verifică și folderul Spam.</p>
@@ -512,7 +561,7 @@ function renderLogin(){
     <button class="btn sec" id="l_forgot">Am uitat parola</button>`;
   $('#main').innerHTML=`
     <div style="text-align:center;padding:calc(env(safe-area-inset-top) + 48px) 0 8px">
-      <img src="icons/icon-180.png" alt="" style="width:76px;height:76px;border-radius:18px;box-shadow:var(--shadow)">
+      <div class="logo-lg">${LOGO}</div>
       <h1 class="h-title" style="margin-top:14px">Banii sau Viața</h1>
       <p class="sub">Evidența financiară după cei 9 pași</p>
     </div>
@@ -553,8 +602,8 @@ const endLabels = { id:'endLabels', afterDatasetsDraw(chart, _a, o){
   items.forEach(it=>{ ctx.fillStyle=it.c; ctx.beginPath(); ctx.arc(it.x+9,it.y,3.5,0,7); ctx.fill(); ctx.fillStyle=o.color; ctx.fillText(it.t, it.x+16, it.y); });
   ctx.restore();
 }};
-function chartCard(id, title, sub, cls=''){
-  return `<section class="card"><div class="card-h"><div><h3>${title}</h3>${sub?`<p class="sub">${sub}</p>`:''}</div>
+function chartCard(id, title, sub, cls='', secCls=''){
+  return `<section class="card ${secCls}"><div class="card-h"><div><h3>${title}</h3>${sub?`<p class="sub">${sub}</p>`:''}</div>
     <button class="seg-btn" data-act="toggleTable" data-id="${id}">Tabel</button></div>
     <div class="chart-wrap ${cls}" id="w_${id}"><canvas id="c_${id}"></canvas></div><div class="tbl hidden" id="t_${id}"></div></section>`;
 }
@@ -625,7 +674,7 @@ function viewHome(){
     const top=rows.slice(0,8), rest=rows.slice(8).reduce((a,r)=>a+r.v,0);
     const labels=top.map(r=>r.c.icon+' '+r.c.name), vals=top.map(r=>r.v);
     if(rest>0){ labels.push('Restul categoriilor'); vals.push(rest); }
-    html += `<section class="card"><div class="card-h"><div><h3>Unde se duc banii</h3><p class="sub">Pasul 3 · ${monthLabel(m,{month:'long'})}, în lei și ore de viață</p></div>
+    html += `<section class="card half"><div class="card-h"><div><h3>Unde se duc banii</h3><p class="sub">Pasul 3 · ${monthLabel(m,{month:'long'})}, în lei și ore de viață</p></div>
       <button class="seg-btn" data-act="toggleTable" data-id="cats">Tabel</button></div>
       <div class="chart-wrap" id="w_cats" style="height:${labels.length*34+30}px"><canvas id="c_cats"></canvas></div><div class="tbl hidden" id="t_cats"></div></section>`;
     const o=baseOpts(v=>fmt(v)+(lifeH(v)!=null?' · '+hrs(lifeH(v)):''),{indexAxis:'y'});
@@ -637,7 +686,7 @@ function viewHome(){
 
   // Rata de economisire
   const sr=ms.map(x=>{ if(!hasData(x)) return null; const t=totals(x); return t.inc? Math.round((t.inc-t.exp)/t.inc*100):null; });
-  html += chartCard('rate','Rata de economisire','% din venit păstrat, pe lună');
+  html += chartCard('rate','Rata de economisire','% din venit păstrat, pe lună','','half');
   const blue=cssVar('--s1'), red=cssVar('--crit');
   const ro=baseOpts(v=>v+'%'); ro.scales.y.ticks.callback=v=>v+'%';
   queueChart('rate',{type:'bar', data:{labels:ms.map(shortM), datasets:[{label:'Rată economisire', data:sr, backgroundColor:sr.map(v=>v<0?red:blue), borderRadius:4, borderSkipped:'start', maxBarThickness:22}]}, options:ro}, v=>v+'%');
@@ -1021,7 +1070,7 @@ document.addEventListener('change',e=>{
   sh.addEventListener('touchend',e=>{ if(y0!=null && e.changedTouches[0].clientY-y0>110) closeSheet(); y0=null; },{passive:true}); })();
 
 /* ===================================================================== Pornire */
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.2.0';
 Store.load(); ensureSeed(); genRecurring(); render();
 Sync.init().then(()=>render());
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ genRecurring(); Sync.run(); } });
